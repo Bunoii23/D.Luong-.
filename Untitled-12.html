@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Only D.Luong 𐙚⋆°.
+</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    /* Nền tối ban đầu, chỉ thêm ánh đỏ hồng rất mờ */
+    background:
+        radial-gradient(
+            ellipse at center,
+            rgba(255, 90, 125, 0.12) 0%,
+            rgba(255, 50, 90, 0.06) 35%,
+            transparent 70%
+        ),
+        #080108;
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+</style>
+</head>
+
+<body>
+<canvas id="love"></canvas>
+
+<script>
+const canvas = document.getElementById("love");
+const ctx = canvas.getContext("2d");
+
+const layer = document.createElement("canvas");
+const lctx = layer.getContext("2d");
+
+const SIZE = 600;
+layer.width = SIZE;
+layer.height = SIZE;
+
+let W, H, dpr;
+let start = performance.now();
+let words = [];
+
+function insideHeart(x, y) {
+    return Math.pow(x*x + y*y - 1, 3)
+        - x*x*y*y*y <= 0;
+}
+
+// Tạo chữ thành hình trái tim
+function createHeart() {
+    words = [];
+
+    const cx = SIZE / 2;
+    const cy = SIZE / 2;
+
+    for (let y = -1.12; y <= 1.12; y += 0.075) {
+        for (let x = -1.3; x <= 1.3; x += 0.13) {
+
+            if (!insideHeart(x, y)) continue;
+
+            words.push({
+                x: cx + x * 190,
+                y: cy - y * 190,
+                size: 10.5 + Math.random() * 1.5,
+                phase: Math.random() * Math.PI * 2,
+                delay: Math.random() * 1.5,
+                speed: 2.5 + Math.random() * 2.5,
+                color: Math.random() > 0.45
+                    ? "#ffffff"
+                    : "#ffb1c7"
+            });
+        }
+    }
+}
+
+// Điều chỉnh kích thước màn hình
+function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// Nhịp đập trái tim
+function heartbeat(t) {
+    const c = t % 1.25;
+
+    const first = Math.exp(
+        -Math.pow((c - 0.16) / 0.095, 2)
+    );
+
+    const second = Math.exp(
+        -Math.pow((c - 0.39) / 0.12, 2)
+    );
+
+    return Math.min(1, first * 0.9 + second * 0.55);
+}
+
+// Chữ nhỏ nhấp nháy
+function drawHeart(t) {
+    lctx.clearRect(0, 0, SIZE, SIZE);
+
+    words.forEach(w => {
+        const appear = Math.min(
+            1,
+            Math.max(0, (t - w.delay) / 1.2)
+        );
+
+        const blink = 0.2 + 0.8 * (
+            0.5 + 0.5 * Math.sin(t * w.speed + w.phase)
+        );
+
+        lctx.save();
+
+        lctx.globalAlpha = appear * blink;
+        lctx.font = `500 ${w.size}px "Trebuchet MS", Arial, sans-serif`;
+        lctx.textAlign = "center";
+        lctx.textBaseline = "middle";
+        lctx.fillStyle = w.color;
+
+        lctx.fillText("em dth vl", w.x, w.y);
+
+        lctx.restore();
+    });
+}
+
+// Chuyển động chính
+function animate(now) {
+    const t = (now - start) / 1000;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const beat = heartbeat(t);
+
+    const scale = Math.min(W / 620, H / 620) * 0.96;
+    const pulse = 1 + beat * 0.075;
+
+    drawHeart(t);
+
+    ctx.save();
+
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(scale * pulse, scale * pulse);
+
+    // Ánh sáng đỏ mờ phía sau trái tim
+    const glow = ctx.createRadialGradient(
+        0, 0, 20,
+        0, 0, 300
+    );
+
+    glow.addColorStop(
+        0,
+        `rgba(255, 0, 75, ${0.17 + beat * 0.17})`
+    );
+
+    glow.addColorStop(0.55, "rgba(160, 0, 50, 0.08)");
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(-310, -310, 620, 620);
+
+    // Trái tim bằng chữ
+    ctx.drawImage(layer, -300, -300, 600, 600);
+
+    // Chữ chính ở giữa
+    ctx.save();
+
+    const textPulse = 1 + beat * 0.09;
+
+    ctx.scale(textPulse, textPulse);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.font = 'italic 42px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = "#ffffff";
+
+    ctx.shadowColor = "#ff174f";
+    ctx.shadowBlur = 20 + beat * 20;
+
+    ctx.fillText("Only D.Luong", 0, 0);
+
+    ctx.restore();
+    ctx.restore();
+
+    requestAnimationFrame(animate);
+}
+
+createHeart();
+resize();
+
+window.addEventListener("resize", resize);
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
